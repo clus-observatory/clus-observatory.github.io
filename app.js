@@ -1,115 +1,91 @@
 const $ = selector => document.querySelector(selector);
-const columns = ['Task','Dataset','Method','Labeled examples','Metric','Score','Protocol'];
-const search = $('input[type=search]');
-const metric = $('select');
-const alertBox = $('[role=alert]');
-let published = [], rows = [], sortIndex = -1, direction = 1;
+const dataset = $('#dataset'), count = $('#count'), method = $('#method');
+const systems = ['CLUS-Java', 'PCT-scikit', 'Original scikit-learn'];
+const unique = items => [...new Set(items)];
+const format = value => value.toFixed(5);
+const view = $('#view');
+let rows;
 
-function parseCSV(text) {
-  // Support quoted commas and doubled quotes. Each observation occupies one line.
-  const lines = text.trim().split(/\r?\n/);
-  const records = lines.map((line, i) => {
-    const fields = [];
-    const token = /(?:"((?:[^"]|"")*)"|([^",]*))(?:,|$)/y;
-    do {
-      const match = token.exec(line);
-      if (!match) throw Error('Invalid CSV quoting on line ' + (i+1));
-      fields.push((match[2] ?? match[1].replaceAll('""','"')).trim());
-      if (!match[0].endsWith(',')) break;
-    } while (true);
-    if (fields.length !== columns.length || fields.includes(''))
-      throw Error('Expected seven filled fields on line ' + (i+1));
-    return fields;
+function element(tag, text, parent, className = '') {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+
+function aggregate(group) {
+  const scores = systems.map((_, i) =>
+    group.reduce((sum, row) => sum + row.scores[i], 0) / group.length);
+  const baseline = group[0].baseline === 'DecisionTreeClassifier' ? 'Tree' : 'Forest';
+  return {name: group[0].name, scores, baseline, best: format(Math.max(...scores))};
+}
+
+function table(results) {
+  const grid = element('table','',view);
+  grid.setAttribute('aria-label','Mean pooled AUPRC by method and implementation');
+  const head = grid.createTHead().insertRow();
+  ['CLUS method', ...systems, 'Baseline'].forEach((label,i) => {
+    element('th',label,head,i > 0 && i < 4 ? 'system s'+(i-1) : '').scope = 'col';
   });
-  const header = records.shift();
-  if (header.some((value,i) => value !== columns[i]))
-    throw Error('Use the column headings and order in results.csv.');
-  records.forEach((row,i) => {
-    if (!/^\d+$/.test(row[3]) || !Number.isSafeInteger(+row[3]))
-      throw Error('Invalid labeled example count on line ' + (i+2));
-    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(row[5]) || !Number.isFinite(+row[5]))
-      throw Error('Invalid score on line ' + (i+2));
-  });
-  return records;
+  const body = grid.createTBody();
+  for (const {name, scores, baseline, best} of results) {
+    const row = body.insertRow();
+    element('th',name,row).scope = 'row';
+    scores.forEach(value => element('td',format(value),row,format(value) === best ? 'best' : ''));
+    element('td',baseline,row,'baseline');
+  }
+}
+
+function plots(results) {
+  const grid = element('div','',view,'plots');
+  for (const {name, scores, baseline, best} of results) {
+    const plot = element('figure','',grid);
+    const title = element('figcaption',name,plot);
+    element('span',baseline+' baseline',title);
+    scores.forEach((value,i) => {
+      const row = element('div','',plot,'series s'+i);
+      element('span',systems[i],row);
+      const track = element('div','',row,'track');
+      element('div','',track,'fill').style.width = value*100+'%';
+      element('span',format(value),row,format(value) === best ? 'best' : '');
+    });
+    const axis = element('div','',plot,'axis');
+    for (const tick of ['0','0.5','1']) element('span',tick,axis);
+  }
 }
 
 function render() {
-  const query = search.value.toLowerCase().trim();
-  const matches = rows.filter(row => (!metric.value || row[4] === metric.value)
-    && [row[1],row[2]].some(value => value.toLowerCase().includes(query)));
-  const i = sortIndex;
-  if (i >= 0) matches.sort((a,b) => direction * ([3,5].includes(i)
-    ? a[i]-b[i] : a[i].localeCompare(b[i])));
-  $('output').textContent = matches.length + ' of ' + rows.length + ' results';
-  const head = $('thead');
-  head.replaceChildren();
-  const header = head.insertRow();
-  columns.forEach((label,index) => {
-    const th = document.createElement('th');
-    const button = document.createElement('button');
-    if (index === i) th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
-    button.textContent = label + (index !== i ? ' ↕' : direction === 1 ? ' ↑' : ' ↓');
-    button.onclick = () => {
-      direction = index === sortIndex ? -direction : 1;
-      sortIndex = index;
-      render();
-      $('thead').rows[0].cells[index].firstChild.focus();
-    };
-    th.append(button);
-    header.append(th);
-  });
-  const body = $('tbody');
-  body.replaceChildren();
-  for (const row of matches) {
-    const tr = body.insertRow();
-    for (const value of row) tr.insertCell().textContent = value;
-  }
+  const selected = rows.filter(row => (!dataset.value || dataset.value === row.dataset)
+    && (!count.value || count.value === row.count)
+    && (!method.value || method.value === row.name));
+  const results = unique(selected.map(row => row.name))
+    .map(name => aggregate(selected.filter(row => row.name === name)));
+  const datasets = unique(selected.map(row => row.dataset)).length;
+  const counts = unique(selected.map(row => row.count)).length;
+  $('#summary').textContent = [datasets+' dataset'+(datasets===1?'':'s'),
+    counts+' label count'+(counts===1?'':'s'),'10 seeds'].join(' × ');
+  view.replaceChildren();
+  if ($('input:checked').value === 'table') table(results);
+  else plots(results);
 }
-function show(data, filename) {
-  rows = data;
-  search.value = '';
-  sortIndex = -1;
-  metric.replaceChildren(new Option('All metrics',''));
-  for (const name of new Set(rows.map(row => row[4]))) metric.add(new Option(name,name));
-  $('#notice').hidden = !filename;
-  $('#notice span').textContent = 'Local preview · ' + (filename || '') + ' · Only visible to you';
-  $('#empty').hidden = !!rows.length;
-  $('#data').hidden = !rows.length;
+
+async function start() {
+  const response = await fetch('results.csv');
+  if (!response.ok) throw Error('Missing results');
+  rows = (await response.text()).trim().split(/\r?\n/).slice(1).map(line => {
+    const [dataset,count,name,baseline,...values] = line.split(',');
+    if (values.length !== 3 || values.some(v => !v.trim() || !(+v>=0 && +v<=1)))
+      throw Error('Invalid scores');
+    return {dataset,count,name,baseline,scores:values.map(Number)};
+  });
+  for (const [select,key] of [[dataset,'dataset'],[count,'count'],[method,'name']]) {
+    for (const option of unique(rows.map(row => row[key]))) select.add(new Option(option,option));
+  }
+  document.querySelectorAll('select,input').forEach(control => control.onchange = render);
   render();
 }
-search.oninput = metric.onchange = render;
-$('#preview').onclick = () => $('#file').click();
-$('#clear').onclick = () => {
-  alertBox.hidden = true;
-  show(published);
-};
-$('#file').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  event.target.value = '';
-  try {
-    const data = parseCSV(await file.text());
-    if (!data.length) throw Error('Add at least one result below the header to preview.');
-    alertBox.hidden = true;
-    show(data,file.name);
-  } catch (error) {
-    alertBox.textContent = error.message;
-    alertBox.hidden = false;
-  }
-};
-async function loadResults() {
-  $('#preview').disabled = true;
-  try {
-    const response = await fetch('results.csv',{cache:'no-cache'});
-    if (!response.ok) throw Error('Could not load results.csv.');
-    published = parseCSV(await response.text());
-    if (published.length) $('#download span').textContent = 'Download CSV';
-    show(published);
-  } catch (error) {
-    $('#empty h3').textContent = 'Results unavailable';
-    $('#empty p').textContent = location.protocol === 'file:' ? 'Use a local web server to load results.csv.' : error.message;
-  } finally {
-    $('#preview').disabled = false;
-  }
-}
-loadResults();
+start().catch(error => {
+  console.error(error);
+  $('#summary').textContent = 'Results unavailable. Please reload the page.';
+});

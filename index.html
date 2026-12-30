@@ -3,57 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CLUS Observatory · Comparative analysis</title>
-<meta name="description" content="Explore comparative results for predictive clustering trees and ensembles across datasets and learning settings.">
-<link rel="icon" href="mark.svg">
+<title>CLUS Observatory · Multi-label classification</title>
+<meta name="description" content="Compare CLUS-Java, PCT-scikit and original scikit-learn on 12 multi-label classification datasets.">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="style.css">
 <script defer src="sky.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header>
-<nav><a class="brand" href="./"><img src="mark.svg" width="36" alt="">CLUS Observatory</a>
-<a href="#results">Results</a><a href="#methods">Methods</a>
-<a class="git" href="https://github.com/clus-observatory/clus-observatory.github.io">GitHub ↗</a></nav>
+<nav><a class="brand" href="./"><img src="icon.png" width="34" height="34" alt="">CLUS Observatory</a>
+<a href="#results">Results</a><a href="#methods">Methods</a><a href="#references">References</a></nav>
 <div class="hero">
 <canvas width="1200" height="760" aria-hidden="true"></canvas>
 <div class="intro">
 <small>Comparative analysis</small>
 <h1>CLUS Observatory</h1>
-<p>Compare predictive clustering trees and ensembles across datasets, learning settings and evaluation metrics.</p>
+<p>Predictive clustering trees and forests for multi-label classification</p>
 </div></div></header>
 <main>
 <section id="results">
-<div class="bar"><h2>Results explorer</h2>
-<div class="actions">
-<a id="download" href="results.csv" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>CSV template</span></a>
-<button id="preview"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>Preview CSV</button>
-<input type="file" id="file" accept=".csv,text/csv" hidden>
+<div class="bar"><h2>Benchmark results</h2>
+<div class="switch" role="radiogroup" aria-label="Results view">
+<label><input type="radio" name="mode" value="table" checked><span><svg viewBox="0 0 18 18"><rect x="1" y="2" width="16" height="14" rx="2"/><path d="M1 7h16M1 11h16M7 7v9"/></svg>Table</span></label>
+<label><input type="radio" name="mode" value="plots"><span><svg viewBox="0 0 18 18"><path d="M2 1v15h15M6 13V8m4 5V3m4 10V6"/></svg>Plots</span></label>
 </div></div>
-<p role="alert" hidden></p>
-<div id="notice" hidden><span></span> <button id="clear">Exit preview</button></div>
+<div class="filters">
+<label>Dataset<select id="dataset"><option value="">All datasets</option></select></label>
+<label>Labeled examples<select id="count"><option value="">All counts</option></select></label>
+<label>Method<select id="method"><option value="">All methods</option></select></label>
+</div>
 <div class="panel">
-<div id="empty">
-<svg viewBox="0 0 76 58" width="76" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path stroke="#b1c6db" d="M9 49h58M6 17h6m-3-3v6M64 7v8m-4-4h8"/>
-<path stroke="#318c92" fill="#bcf0e9" d="M18 42V30h8v12zm16 0V22h8v20zm16 0V12h8v30z"/>
-</svg>
-<h3>No results published yet</h3>
-<p>Benchmark results will appear here after the first release.</p>
+<div class="headline"><h3>Mean pooled AUPRC ↑</h3><span id="summary" aria-live="polite">Loading results…</span></div>
+<div id="view"></div>
 </div>
-<div id="data" hidden>
-<div class="filters"><input type="search" placeholder="Search datasets or methods" aria-label="Search datasets or methods"><select aria-label="Metric"></select><output></output></div>
-<div class="scroll"><table aria-label="Benchmark results"><thead></thead><tbody></tbody></table></div>
-</div>
-</div>
+<p class="note">Higher scores are better. Bold values mark the highest mean in each row at the displayed precision. Original scikit-learn uses a supervised tree or forest as the baseline, including for semi-supervised comparisons.</p>
 </section>
 <section id="methods"><h2>Methods</h2>
-<details><summary>Predictive clustering trees and forests</summary>
-<p>A predictive clustering tree (PCT) splits examples into groups with similar targets. A forest combines predictions from multiple trees. Supervised methods learn from labeled examples. Semi-supervised methods also use unlabeled examples to guide the splits.</p></details>
-<details><summary>How to compare scores</summary>
-<p>Compare rows with the same dataset, task, number of labeled training examples, metric and evaluation protocol. Higher AUPRC and F1 scores indicate better performance. Lower RMSE indicates smaller prediction errors. A difference in scores alone does not establish statistical significance.</p></details>
-<details><summary>Previewing and publishing results</summary>
-<p>Use the header in <a href="results.csv" download>results.csv</a> and add one score per row. Preview CSV reads a file only in your browser. To publish, update the repository file and push to main. See the <a href="https://github.com/clus-observatory/clus-observatory.github.io#readme">data guide ↗</a>.</p></details>
+<p>A predictive clustering tree (PCT) splits examples into groups with similar targets. Each leaf predicts several labels at once. A random forest (RF) combines predictions from 100 trees.</p>
+<p>Supervised models (SL) train on labeled examples. Semi-supervised models (SSL) also use the features of evaluation examples while their labels stay hidden. FR means features are weighted using a ranking learned from labeled examples.</p>
+<details><summary>Evaluation protocol</summary>
+<p>We compare Java CLUS 2.12.8, its PCT-scikit port and the original scikit-learn DecisionTreeClassifier and RandomForestClassifier. Each setting uses ten matching seeds. We pool predictions across labels to compute the area under the precision–recall curve (AUPRC) for each seed, then average the scores equally across seeds and selected dataset and label-count combinations.</p>
+<p>The SSL evaluation is transductive. It measures performance on inputs available during training with their targets hidden. Both CLUS implementations use the port’s feature ranking. The Java workflow uses fallback settings for categorical data. Original scikit-learn uses one-hot encoding for nominal inputs. Differences are descriptive and may reflect preprocessing and model choices.</p>
+<p>Source · Benchmark runs from 30 December 2026. All scores come from our experiments.</p></details>
 </section>
-</main><footer>CLUS Observatory <a href="#">Back to top ↑</a></footer>
+<section id="references"><h2>References</h2>
+<ol>
+<li>Levatić, J., Ceci, M., Kocev, D. &amp; Džeroski, S. (2024). <a href="https://doi.org/10.1155/2024/5610291">Semi-Supervised Predictive Clustering Trees for (Hierarchical) Multi-Label Classification ↗</a>. <i>International Journal of Intelligent Systems</i>.</li>
+<li>Pedregosa, F. et al. (2011). <a href="https://www.jmlr.org/papers/v12/pedregosa11a.html">Scikit-learn: Machine Learning in Python ↗</a>. <i>Journal of Machine Learning Research</i>, 12, 2825–2830.</li>
+</ol>
+</section>
+</main><footer><span>Powered by <a href="https://blackhole-dynamics.com/">Blackhole Dynamics</a></span><a href="#">Back to top ↑</a></footer>
 </body></html>
