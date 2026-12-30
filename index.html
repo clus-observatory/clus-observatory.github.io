@@ -11,6 +11,8 @@
 <script defer src="sky.js?v=4"></script>
 <script defer src="benchmark.js"></script>
 <script defer src="app.js?v=3"></script>
+<link rel="stylesheet" href="analysis.css">
+<script defer src="analysis.js"></script>
 </head>
 <body>
 <header>
@@ -25,6 +27,8 @@
 </div></div></header>
 <main>
 <section id="results">
+<div id="tabs" role="tablist" aria-label="Benchmark analyses"></div>
+<div id="overview" role="tabpanel">
 <div class="bar"><h2>Benchmark results</h2>
 <div class="switch" role="radiogroup" aria-label="Results view">
 <label><input type="radio" name="mode" value="table" checked><span><svg viewBox="0 0 18 18"><rect x="1" y="2" width="16" height="14" rx="2"/><path d="M1 7h16M1 11h16M7 7v9"/></svg>Table</span></label>
@@ -46,6 +50,12 @@
 </div>
 <p id="run-time" class="note" hidden></p>
 <p class="note">Higher scores are better. Select a row label or plot title to explore that group. Bold values mark the highest score in each row at the displayed precision. Original scikit-learn uses a supervised tree or forest as the baseline, including for semi-supervised comparisons.</p>
+</div>
+<div id="analysis" role="tabpanel" hidden>
+<h2 id="question"></h2>
+<div id="choices" class="filters"></div>
+<div id="analysis-output" aria-live="polite"></div>
+</div>
 <a class="report" href="report.html">Full analysis and runtime details →</a>
 </section>
 <section id="methods"><h2>Methods</h2>
