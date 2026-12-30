@@ -5,7 +5,22 @@ const systems = ['CLUS-Java', 'PCT-scikit', 'Original scikit-learn'];
 const unique = items => [...new Set(items)];
 const format = value => value.toFixed(5);
 const view = $('#view');
+const groupBy = $('#group');
+const fields = {name:method, dataset, count};
+const headings = {name:'CLUS method', dataset:'Dataset', count:'Labeled examples'};
+let sort = -1, direction = 1;
 let rows, runs;
+
+function drill(parent, name) {
+  const button = element('button',name,parent,'drill');
+  button.onclick = () => {
+    fields[groupBy.value].value = name;
+    groupBy.value = groupBy.value === 'name' ? 'dataset' : 'name';
+    sort = -1;
+    render();
+    groupBy.focus();
+  };
+}
 
 function element(tag, text, parent, className = '') {
   const node = document.createElement(tag);
@@ -19,20 +34,32 @@ function aggregate(group) {
   const scores = systems.map((_, i) =>
     group.reduce((sum, row) => sum + row.scores[i], 0) / group.length);
   const baseline = group[0].baseline === 'DecisionTreeClassifier' ? 'Tree' : 'Forest';
-  return {name: group[0].name, scores, baseline, best: format(Math.max(...scores))};
+  return {name: group[0][groupBy.value], scores, baseline, best: format(Math.max(...scores))};
 }
 
 function table(results) {
   const grid = element('table','',view);
   grid.setAttribute('aria-label','Mean pooled AUPRC by method and implementation');
   const head = grid.createTHead().insertRow();
-  ['CLUS method', ...systems, 'Baseline'].forEach((label,i) => {
-    element('th',label,head,i > 0 && i < 4 ? 'system s'+(i-1) : '').scope = 'col';
+  [headings[groupBy.value], ...systems, 'Baseline'].forEach((label,i) => {
+    const th = element('th','',head,i > 0 && i < 4 ? 'system s'+(i-1) : '');
+    th.scope = 'col';
+    const button = element('button',label,th);
+    if (sort === i) th.setAttribute('aria-sort',direction===1?'ascending':'descending');
+    element('span',sort===i ? (direction===1?'↑':'↓') : '↕',button,'sort');
+    button.onclick = () => {
+      direction = sort === i ? -direction : (i>0 && i<4 ? -1 : 1);
+      sort = i;
+      render();
+      view.querySelectorAll('thead button')[i].focus();
+    };
   });
   const body = grid.createTBody();
   for (const {name, scores, baseline, best} of results) {
     const row = body.insertRow();
-    element('th',name,row).scope = 'row';
+    const label = element('th','',row);
+    label.scope = 'row';
+    drill(label,name);
     scores.forEach(value => element('td',format(value),row,format(value) === best ? 'best' : ''));
     element('td',baseline,row,'baseline');
   }
@@ -42,7 +69,8 @@ function plots(results) {
   const grid = element('div','',view,'plots');
   for (const {name, scores, baseline, best} of results) {
     const plot = element('figure','',grid);
-    const title = element('figcaption',name,plot);
+    const title = element('figcaption','',plot);
+    drill(title,name);
     element('span',baseline+' baseline',title);
     scores.forEach((value,i) => {
       const row = element('div','',plot,'series s'+i);
@@ -57,13 +85,21 @@ function plots(results) {
 }
 
 function render() {
+  // Keep the baseline consistent when comparing datasets or label counts.
+  if (groupBy.value !== 'name' && !method.value) method.value = rows[0].name;
   const source = seed.value ? runs : rows;
   const selected = source.filter(row => (!dataset.value || dataset.value === row.dataset)
     && (!count.value || count.value === row.count)
     && (!method.value || method.value === row.name)
     && (!seed.value || seed.value === row.seed));
-  const results = unique(selected.map(row => row.name))
-    .map(name => aggregate(selected.filter(row => row.name === name)));
+  const key = groupBy.value;
+  const results = unique(selected.map(row => row[key]))
+    .map(name => aggregate(selected.filter(row => row[key] === name)));
+  if (sort >= 0) results.sort((a,b) => {
+    if (sort > 0 && sort < 4) return direction*(a.scores[sort-1]-b.scores[sort-1]);
+    const field = sort===0?'name':'baseline';
+    return direction*a[field].localeCompare(b[field], 'en', {numeric:true});
+  });
   const datasets = unique(selected.map(row => row.dataset)).length;
   const counts = unique(selected.map(row => row.count)).length;
   $('#summary').textContent = [datasets+' dataset'+(datasets===1?'':'s'),
@@ -72,31 +108,43 @@ function render() {
   view.replaceChildren();
   if ($('input:checked').value === 'table') table(results);
   else plots(results);
+  const timing = $('#run-time');
+  timing.hidden = !seed.value;
+  if (seed.value) {
+    const times = systems.slice(0,2).map((system,i) =>
+      system+' '+(selected.reduce((sum,r) => sum + r.seconds[i],0)/selected.length).toFixed(2)+' s');
+    timing.textContent = 'Mean time per selected run · '+times.join(' · ');
+  }
 }
 
-async function start() {
-  const response = await fetch('results.csv');
-  if (!response.ok) throw Error('Missing results');
-  rows = (await response.text()).trim().split(/\r?\n/).slice(1).map(line => {
-    const [dataset,count,name,baseline,...values] = line.split(',');
-    if (values.length !== 3 || values.some(v => !v.trim() || !(+v>=0 && +v<=1)))
-      throw Error('Invalid scores');
-    return {dataset,count,name,baseline,scores:values.map(Number)};
-  });
-  const raw = await fetch('CLUS-paired-seeds.csv');
-  if (!raw.ok) throw Error('Missing seed records');
-  runs = (await raw.text()).trim().split(/\r?\n/).slice(1).map(line => {
-    const [dataset,count,seed,name,baseline,java,port,original] = line.split(',');
-    return {dataset,count,seed,name,baseline,scores:[java,port,original].map(Number)};
-  });
+function start() {
+  rows = settings.map(([dataset,count,name,baseline,scores]) =>
+    ({dataset,count,name,baseline,scores}));
+  runs = settings.flatMap(([dataset,count,name,baseline,means,records]) =>
+    Object.entries(records).map(([seed,values]) =>
+      ({dataset,count,name,baseline,seed,scores:values.slice(0,3),seconds:values.slice(3)})));
   for (const id of unique(runs.map(row => row.seed))) seed.add(new Option(id,id));
   for (const [select,key] of [[dataset,'dataset'],[count,'count'],[method,'name']]) {
     for (const option of unique(rows.map(row => row[key]))) select.add(new Option(option,option));
   }
   document.querySelectorAll('select,input').forEach(control => control.onchange = render);
-  render();
+  groupBy.onchange = () => {
+    sort = -1;
+    fields[groupBy.value].value = '';
+    render();
+  };
+  for (const [key,field] of Object.entries(fields)) field.onchange = () => {
+    if (key === groupBy.value && key !== 'name') groupBy.value = 'name';
+    if (!method.value) groupBy.value = 'name';
+    render();
+  };
+  $('#reset').onclick = () => {
+    for (const field of [dataset,count,method,seed]) field.value = '';
+    groupBy.value = 'name';
+    sort = -1;
+    $('input[value="table"]').checked = true;
+    render();
+  };
+  $('#reset').onclick();
 }
-start().catch(error => {
-  console.error(error);
-  $('#summary').textContent = 'Results unavailable. Please reload the page.';
-});
+start();

@@ -11,8 +11,13 @@
 <p>The SSL models can use the features of the unlabeled evaluation rows. Their true targets remain hidden during training. The supervised baselines only train on labeled rows. The comparison measures this transductive use case. It does not show how the models will perform on unseen future inputs.</p>
 <p>Both CLUS workflows use the port’s labeled-only feature ranking. Java CLUS 2.12.8 uses training-set and default-model fallback settings for categorical datasets following a parent-node error. Official models encode nominal inputs with one-hot encoding. Forest configurations use 100 trees. Software, preprocessing and modeling differences can all affect scores.</p>
 <p>Differences are descriptive. The five label counts and repeated splits of each dataset are related. Win counts are not independent significance tests. Small differences may reflect sampling or implementation variation. Values shown are rounded, so a displayed zero can conceal a small difference.</p>
-<nav><a href="CLUS-comparison.csv">360 setting rows</a><a href="CLUS-paired-seeds.csv">3,600 paired rows</a><a href="CLUS-time.csv">Runtime records</a><a href="./">Back to CLUS Observatory</a></nav></section><footer>Source · final Elixir score files, method timers and Slurm accounting. The official score is repeated for each corresponding model family in the exports.</footer></main>
+<details><summary style="cursor:pointer">Runtime by dataset</summary><div class="wrap"><table><thead><tr><th>Dataset</th><th>System</th><th>Task seconds</th><th>Active seconds</th><th>CPU seconds</th><th>Failed tasks</th></tr></thead><tbody id="runtime"></tbody></table></div></details><nav><a href="./">Back to CLUS Observatory</a></nav></section><footer>Source · final Elixir score files, method timers and Slurm accounting.</footer></main>
+<script src="benchmark.js"></script>
 <script>
+for(const record of timings){
+  const row = document.getElementById('runtime').insertRow();
+  for(const field of record) row.insertCell().textContent = field;
+}
 const pair=document.getElementById('pair'),method=document.getElementById('method');
 function update(){for(const el of document.querySelectorAll('.pair,.method'))el.hidden=Number(el.dataset.id)!==(el.classList.contains('pair')?pair:method).selectedIndex}
 pair.onchange=method.onchange=update;method.selectedIndex=2;update()

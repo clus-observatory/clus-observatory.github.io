@@ -84,8 +84,14 @@ footer{font-size:12px}
 .bar{flex-wrap:wrap;gap:8px}
 }
 
-#data a{color:#08696c;font-size:15px;font-weight:600}
-.downloads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px;margin:17px 0}
-.downloads a{padding:16px;background:white;border:1px solid #dce5ef;border-radius:10px}
-.downloads a:hover{border-color:#09887d;text-decoration:none}
-.downloads span{display:block;color:#536780;font-size:14px;font-weight:400;margin-top:3px}
+
+.tools,.tools label{display:flex;align-items:center;gap:12px}
+.tools{justify-content:space-between;margin:0 0 16px;font-size:14px;flex-wrap:wrap}
+.tools select{width:auto;margin:0;padding:7px 10px;font-size:14px}
+button{color:inherit;font:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:hover,.report:hover{text-decoration:underline;text-underline-offset:3px}
+#reset,.report,.drill{color:#08696c;font-weight:600}
+.report{display:inline-block;margin-top:12px;font-size:15px}
+.sort{font-size:12px;margin-left:5px;color:#425875}
+#view figure:focus-within{background:#f5fbfb}
+.fill{transition:width .25s ease}
