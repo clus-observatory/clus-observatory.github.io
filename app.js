@@ -1,10 +1,11 @@
 const $ = selector => document.querySelector(selector);
 const dataset = $('#dataset'), count = $('#count'), method = $('#method');
+const seed = $('#seed');
 const systems = ['CLUS-Java', 'PCT-scikit', 'Original scikit-learn'];
 const unique = items => [...new Set(items)];
 const format = value => value.toFixed(5);
 const view = $('#view');
-let rows;
+let rows, runs;
 
 function element(tag, text, parent, className = '') {
   const node = document.createElement(tag);
@@ -56,15 +57,18 @@ function plots(results) {
 }
 
 function render() {
-  const selected = rows.filter(row => (!dataset.value || dataset.value === row.dataset)
+  const source = seed.value ? runs : rows;
+  const selected = source.filter(row => (!dataset.value || dataset.value === row.dataset)
     && (!count.value || count.value === row.count)
-    && (!method.value || method.value === row.name));
+    && (!method.value || method.value === row.name)
+    && (!seed.value || seed.value === row.seed));
   const results = unique(selected.map(row => row.name))
     .map(name => aggregate(selected.filter(row => row.name === name)));
   const datasets = unique(selected.map(row => row.dataset)).length;
   const counts = unique(selected.map(row => row.count)).length;
   $('#summary').textContent = [datasets+' dataset'+(datasets===1?'':'s'),
-    counts+' label count'+(counts===1?'':'s'),'10 seeds'].join(' × ');
+    counts+' label count'+(counts===1?'':'s'),seed.value ? 'seed '+seed.value : '10 seeds'].join(' × ');
+  $('#measure').textContent = (seed.value && dataset.value && count.value ? '' : 'Mean ') + 'pooled AUPRC ↑';
   view.replaceChildren();
   if ($('input:checked').value === 'table') table(results);
   else plots(results);
@@ -79,6 +83,13 @@ async function start() {
       throw Error('Invalid scores');
     return {dataset,count,name,baseline,scores:values.map(Number)};
   });
+  const raw = await fetch('CLUS-paired-seeds.csv');
+  if (!raw.ok) throw Error('Missing seed records');
+  runs = (await raw.text()).trim().split(/\r?\n/).slice(1).map(line => {
+    const [dataset,count,seed,name,baseline,java,port,original] = line.split(',');
+    return {dataset,count,seed,name,baseline,scores:[java,port,original].map(Number)};
+  });
+  for (const id of unique(runs.map(row => row.seed))) seed.add(new Option(id,id));
   for (const [select,key] of [[dataset,'dataset'],[count,'count'],[method,'name']]) {
     for (const option of unique(rows.map(row => row[key]))) select.add(new Option(option,option));
   }

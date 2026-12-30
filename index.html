@@ -14,7 +14,7 @@
 <body>
 <header>
 <nav><a class="brand" href="./"><img src="icon.png" width="34" height="34" alt="">CLUS Observatory</a>
-<a href="#results">Results</a><a href="#methods">Methods</a><a href="#references">References</a></nav>
+<a href="#results">Results</a><a href="#data">Data</a><a href="#methods">Methods</a><a href="#references">References</a></nav>
 <div class="hero">
 <canvas width="1200" height="760" aria-hidden="true"></canvas>
 <div class="intro">
@@ -33,12 +33,23 @@
 <label>Dataset<select id="dataset"><option value="">All datasets</option></select></label>
 <label>Labeled examples<select id="count"><option value="">All counts</option></select></label>
 <label>Method<select id="method"><option value="">All methods</option></select></label>
+<label>Seed<select id="seed"><option value="">All seeds</option></select></label>
 </div>
 <div class="panel">
-<div class="headline"><h3>Mean pooled AUPRC ↑</h3><span id="summary" aria-live="polite">Loading results…</span></div>
+<div class="headline"><h3 id="measure">Mean pooled AUPRC ↑</h3><span id="summary" aria-live="polite">Loading results…</span></div>
 <div id="view"></div>
 </div>
-<p class="note">Higher scores are better. Bold values mark the highest mean in each row at the displayed precision. Original scikit-learn uses a supervised tree or forest as the baseline, including for semi-supervised comparisons.</p>
+<p class="note">Higher scores are better. Bold values mark the highest score in each row at the displayed precision. Original scikit-learn uses a supervised tree or forest as the baseline, including for semi-supervised comparisons.</p>
+</section>
+<section id="data">
+<div class="bar"><h2>Experiment data</h2><a href="report.html">Full analysis and runtime details →</a></div>
+<p>Each seed identifies a random split. Select a dataset, label count and seed above to inspect one split. The same supervised baseline appears alongside each method in its family.</p>
+<div class="downloads">
+<a download href="CLUS-paired-seeds.csv">Individual runs ↓<span>3,600 paired rows · CSV</span></a>
+<a download href="CLUS-comparison.csv">Means and differences ↓<span>360 comparisons · CSV</span></a>
+<a download href="CLUS-time.csv">Runtime and CPU usage ↓<span>36 summaries · CSV</span></a>
+</div>
+<p class="note">In the exports, Java CLUS means CLUS-Java and CLUS port means PCT-scikit. Per-run timings cover those two implementations. The runtime summary includes all three systems and counts failed tasks.</p>
 </section>
 <section id="methods"><h2>Methods</h2>
 <p>A predictive clustering tree (PCT) splits examples into groups with similar targets. Each leaf predicts several labels at once. A random forest (RF) combines predictions from 100 trees.</p>

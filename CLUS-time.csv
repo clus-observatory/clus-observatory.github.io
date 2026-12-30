@@ -1,0 +1,37 @@
+Dataset,Implementation,Sum of recorded task seconds,Elapsed seconds with tasks active,Allocated CPU seconds,Failed task records
+Bibtex,Java CLUS,822427,227722.0,1644854,20
+Bibtex,CLUS port,586886,101345.0,1173772,5
+Bibtex,scikit-learn,220,220.0,880,0
+Birds,Java CLUS,238811,14721.0,477622,1
+Birds,CLUS port,375139,34193.0,750278,0
+Birds,scikit-learn,21,21.0,84,0
+Corel5k,Java CLUS,380520,105888.0,761040,0
+Corel5k,CLUS port,1025983,163789.0,2051966,10
+Corel5k,scikit-learn,196,196.0,784,0
+Emotions,Java CLUS,73968,4086.0,147936,0
+Emotions,CLUS port,137865,13495.0,275730,0
+Emotions,scikit-learn,13,13.0,52,0
+Enron,Java CLUS,136194,13771.0,272388,2
+Enron,CLUS port,167870,14581.0,335740,0
+Enron,scikit-learn,59,59.0,236,0
+Genbase,Java CLUS,156180,6472.0,312360,0
+Genbase,CLUS port,44257,3380.0,88514,0
+Genbase,scikit-learn,48,48.0,192,0
+Mediana,Java CLUS,61926,4875.0,123852,0
+Mediana,CLUS port,231078,19815.0,462156,0
+Mediana,scikit-learn,21,21.0,84,0
+Medical,Java CLUS,98924,4349.0,197848,0
+Medical,CLUS port,68919,5703.0,137838,0
+Medical,scikit-learn,61,61.0,244,0
+Scene,Java CLUS,255424,12573.0,510848,0
+Scene,CLUS port,323028,28785.0,646056,0
+Scene,scikit-learn,17,17.0,68,0
+SIGMEA real,Java CLUS,13829,1211.0,27658,0
+SIGMEA real,CLUS port,41612,2259.0,83224,0
+SIGMEA real,scikit-learn,34,34.0,68,0
+Slovenian rivers,Java CLUS,71988,7038.0,143976,0
+Slovenian rivers,CLUS port,126279,7102.0,252558,0
+Slovenian rivers,scikit-learn,20,20.0,40,0
+Yeast,Java CLUS,234256,13191.0,468512,0
+Yeast,CLUS port,327502,30244.0,655004,0
+Yeast,scikit-learn,23,23.0,92,0
