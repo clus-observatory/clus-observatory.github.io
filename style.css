@@ -56,8 +56,10 @@ figcaption{font-weight:650;margin-bottom:12px}
 details{margin-top:16px}
 summary{cursor:pointer;font-weight:600;color:#08696c}
 ol{padding-left:21px}
-li a,footer span a{color:#08696c;font-weight:550}
-footer{padding:24px 0 36px;margin-top:35px;border-top:1px solid #dce5ef}
+li a{color:#08696c;font-weight:550}
+footer{width:100%;margin-top:35px;padding:24px max(5%, (100% - 1120px) / 2);background:#000;color:#fff;flex-wrap:wrap;gap:12px}
+footer a{color:inherit}
+footer span a{font-weight:550}
 @media(max-width:850px){
 canvas{right:-10%;opacity:.55;width:56%}
 .intro{max-width:70%}

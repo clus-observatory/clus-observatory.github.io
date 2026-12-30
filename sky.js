@@ -2,8 +2,8 @@
 const sky = document.querySelector('canvas');
 const ctx = sky.getContext('2d');
 ctx.translate(600,380);
-let seed=173;
-const random=()=> (seed=seed*16807%2147483647)/2147483647;
+let skySeed=173;
+const random=()=> (skySeed=skySeed*16807%2147483647)/2147483647;
 function dot(x,y,r,color) {
   ctx.fillStyle=color;
   ctx.beginPath();
